@@ -21,6 +21,7 @@ importacao:
 logging:
   level:
     root: INFO
-    com.br.estudos: DEBUG
-  pattern:
-    console: "%d{HH:mm:ss.SSS} %-5level [exec=%X{jobExecutionId}] %logger{20} - %msg%n"
+    com.br.estudos: INFO
+  structured:
+    format:
+      console: logstash

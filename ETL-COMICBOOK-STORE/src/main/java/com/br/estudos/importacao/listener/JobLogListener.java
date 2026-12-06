@@ -14,6 +14,7 @@ public class JobLogListener implements JobExecutionListener {
     @Override
     public void beforeJob(JobExecution jobExecution) {
         MDC.put("jobExecutionId", String.valueOf(jobExecution.getId()));
+        MDC.put("jobName", jobExecution.getJobInstance().getJobName());
         log.info("Job {} iniciado | parametro= {}",
                 jobExecution.getJobInstance().getJobName(),
                 jobExecution.getJobParameters());
@@ -33,5 +34,6 @@ public class JobLogListener implements JobExecutionListener {
             }
         }
         MDC.remove("jobExecutionId");
+        MDC.remove("jobName");
     }
 }

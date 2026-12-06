@@ -1,6 +1,7 @@
 package com.br.estudos.importacao.listener;
 
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.batch.core.ExitStatus;
 import org.springframework.batch.core.listener.StepExecutionListener;
 import org.springframework.batch.core.step.StepExecution;
@@ -10,6 +11,12 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 public class ResumoStepListener implements StepExecutionListener {
+
+
+    @Override
+    public void beforeStep(StepExecution stepExecution) {
+        MDC.put("stepName", stepExecution.getStepName());
+    }
 
     @Override
     public ExitStatus afterStep(StepExecution stepExecution) {
@@ -45,7 +52,7 @@ public class ResumoStepListener implements StepExecutionListener {
         if (dif != 0 ){
             log.warn("INCOSISTÊNCIA NO STEP {} | diferenca={}",  stepExecution.getStepName(), dif);
         }
-
+        MDC.remove("stepName");
         return ExitStatus.COMPLETED;
     }
 }
