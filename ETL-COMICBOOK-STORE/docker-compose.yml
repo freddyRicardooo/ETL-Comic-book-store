@@ -1,4 +1,5 @@
-# Sobe dois "containers": o Oracle (banco) e a aplicação (o job Spring Batch).
+# Sobe três "containers": o Oracle (banco), a aplicação (o job Spring Batch)
+# e o Datadog Agent (coleta os logs dos containers e envia ao Datadog).
 # Comandos: docker compose up --build   |   docker compose down
 services:
 
@@ -26,6 +27,17 @@ services:
     depends_on:
       oracle:
         condition: service_healthy            # só inicia a app quando o Oracle estiver saudável
+      datadog-agent:
+        condition: service_started            # sobe o Agent ANTES da app, p/ não perder as primeiras linhas de log
+    labels:
+      # Autodiscovery do Datadog: o Agent lê este label e passa a coletar os logs deste container.
+      #   source  = "java"      -> o Datadog aplica o pipeline de parsing de logs Java
+      #   service = "comic-etl" -> nome do serviço (aparece como service:comic-etl nas buscas)
+      com.datadoghq.ad.logs: '[{"source": "java", "service": "comic-etl"}]'
+
+      com.datadoghq.tags.env: development         # ambiente (igual ao DD_ENV do Agent)
+      com.datadoghq.tags.service: comic-etl       # nome do serviço (igual ao do label de logs)
+      com.datadoghq.tags.version: 0.0.1           # versão da app: veja abai
     environment:
       DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1   # "oracle" = nome do serviço acima
       DB_USER: ${DB_USER}
@@ -33,6 +45,23 @@ services:
       IMPORTACAO_DIRETORIO: /dados            # caminho DENTRO do container
     volumes:
       - ${ARQUIVOS_DIR}:/dados:ro             # pasta do seu PC -> /dados (somente leitura)
+
+  # ---------- Datadog Agent: coleta os logs dos containers e envia ao Datadog ----------
+  datadog-agent:
+    image: gcr.io/datadoghq/agent:7           # imagem oficial do Agent, versão 7
+    container_name: comic-datadog
+    environment:
+      DD_API_KEY: ${DD_API_KEY}               # vem do .env (nunca escreva a chave aqui!)
+      DD_SITE: ${DD_SITE}                     # datadoghq.com (região da sua conta)
+      DD_HOSTNAME: comic-etl-dev              # nome do "host" que aparece no Datadog
+      DD_ENV: development                     # tag env: separa dev de produção
+      DD_LOGS_ENABLED: "true"                 # liga o coletor de logs (vem desligado)
+      # NÃO ligamos COLLECT_ALL de propósito: assim o Agent só coleta containers que
+      # pedirem por label (a app, acima), e não os logs ruidosos do Oracle.
+    volumes:
+      # O Agent descobre os containers e lê seus logs através do socket do Docker.
+      # ":ro" = somente leitura (ele só observa, nunca controla o Docker).
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 
 volumes:
   oracle-data:
