@@ -39,6 +39,7 @@ services:
       com.datadoghq.tags.service: comic-etl       # nome do serviço (igual ao do label de logs)
       com.datadoghq.tags.version: 0.0.1           # versão da app: veja abai
     environment:
+      DD_AGENT_HOST: datadog-agent
       DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1   # "oracle" = nome do serviço acima
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
@@ -51,6 +52,7 @@ services:
     image: gcr.io/datadoghq/agent:7           # imagem oficial do Agent, versão 7
     container_name: comic-datadog
     environment:
+      DD_DOGSTATSD_NON_LOCAL_TRAFFIC: "true"
       DD_API_KEY: ${DD_API_KEY}               # vem do .env (nunca escreva a chave aqui!)
       DD_SITE: ${DD_SITE}                     # datadoghq.com (região da sua conta)
       DD_HOSTNAME: comic-etl-dev              # nome do "host" que aparece no Datadog

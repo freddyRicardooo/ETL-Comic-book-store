@@ -25,3 +25,20 @@ logging:
   structured:
     format:
       console: logstash
+
+management:
+  statsd:
+    metrics:
+      export:
+        enabled: true
+        flavor: datadog                       # formato de mensagem que o Datadog entende (com tags)
+        host: ${DD_AGENT_HOST:localhost}      # onde está o Agent (no compose: datadog-agent)
+        port: 8125                            # porta UDP padrão do DogStatsD
+  metrics:
+    tags:
+      # Tags colocadas em TODA métrica. Como o UDP vem de outro container, o Agent não
+      # sabe sozinho de qual app veio; então a própria app declara as 3 tags unificadas
+      # (as mesmas dos logs), para métricas e logs poderem ser correlacionados.
+      service: comic-etl
+      env: ${DD_ENV:development}
+      version: ${DD_VERSION:0.0.1}

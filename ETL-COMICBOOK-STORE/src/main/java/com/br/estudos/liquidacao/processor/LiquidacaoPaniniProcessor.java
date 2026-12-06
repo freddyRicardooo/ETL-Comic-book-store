@@ -17,7 +17,7 @@ public class LiquidacaoPaniniProcessor implements ItemProcessor<ItemLiquidacaoLe
 
     @Override
     public LiquidacaoPanini process(ItemLiquidacaoLeitura item) throws Exception {
-        log.info("Processando item: {}", item.itemId());
+        log.debug("Processando item: {}", item.itemId());
 
         BigDecimal bruto = item.precoUnitario()
                 .multiply(BigDecimal.valueOf(item.qtd()))

@@ -14,10 +14,10 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class LiquidacaoPaniniJobConfig {
     @Bean
-    public Job jobLiquidacap(
+    public Job jobLiquidacao(
             JobRepository jobRepository,
             @Qualifier("vendasQuadrinhasLiquidadasStep") Step stepLiquidacao, JobLogListener jobLogListener) {
-        return new JobBuilder("jobLiquidacap", jobRepository)
+        return new JobBuilder("jobLiquidacao", jobRepository)
                 .incrementer(new RunIdIncrementer())
                 .start(stepLiquidacao)
                 .listener(jobLogListener)
