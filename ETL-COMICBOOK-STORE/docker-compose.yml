@@ -39,7 +39,19 @@ services:
       com.datadoghq.tags.service: comic-etl       # nome do serviço (igual ao do label de logs)
       com.datadoghq.tags.version: 0.0.1           # versão da app: veja abai
     environment:
+      # ---- Tracer (dd-java-agent): lê VARIÁVEIS DE AMBIENTE, não os labels do container ----
+      # Tags unificadas: precisam ser IGUAIS às dos labels, logs e métricas, para o
+      # Datadog ligar tudo (ver nota 24).
+      DD_SERVICE: comic-etl
+      DD_ENV: development
+      DD_VERSION: 0.0.1
+      # Para onde o tracer ENVIA os traces: o nome do serviço do Agent no compose.
+      # A porta padrão é 8126, por isso não precisa declarar DD_TRACE_AGENT_PORT.
       DD_AGENT_HOST: datadog-agent
+      # Injeta dd.trace_id e dd.span_id no MDC. Como o log já é JSON, esses campos
+      # aparecem em cada linha e o Datadog liga o log ao trace.
+      # (Nas versões recentes já vem ligado; deixamos explícito para ficar documentado.)
+      DD_LOGS_INJECTION: "true"
       DB_URL: jdbc:oracle:thin:@//oracle:1521/FREEPDB1   # "oracle" = nome do serviço acima
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
@@ -60,6 +72,16 @@ services:
       DD_LOGS_ENABLED: "true"                 # liga o coletor de logs (vem desligado)
       # NÃO ligamos COLLECT_ALL de propósito: assim o Agent só coleta containers que
       # pedirem por label (a app, acima), e não os logs ruidosos do Oracle.
+
+      # ---- APM (recebimento de traces) ----
+      # Liga o receptor de traces (porta 8126). Nas versões recentes já vem ligado;
+      # fica explícito para documentar a intenção.
+      DD_APM_ENABLED: "true"
+      # Por padrão o receptor só escuta localhost (dentro do container do Agent).
+      # A app é OUTRO container, então a conexão dela é "tráfego não local" e seria
+      # recusada. Isto libera. Seguro aqui porque a porta 8126 NÃO é publicada no PC:
+      # só os containers da rede do compose a alcançam.
+      DD_APM_NON_LOCAL_TRAFFIC: "true"
     volumes:
       # O Agent descobre os containers e lê seus logs através do socket do Docker.
       # ":ro" = somente leitura (ele só observa, nunca controla o Docker).

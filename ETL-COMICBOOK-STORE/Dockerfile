@@ -19,4 +19,16 @@ WORKDIR /app
 
 COPY --from=build /app/target/*.jar app.jar
 
-ENTRYPOINT ["java", "-jar", "app.jar"]
+# ---------- Tracing: dd-java-agent (Datadog APM) ----------
+# ADD com URL: o Docker BAIXA o arquivo durante o build (segue redirecionamentos),
+# então não precisamos de curl/wget dentro da imagem. Esta URL oficial da Datadog
+# sempre entrega a ÚLTIMA versão do tracer Java.
+# Trade-off: "latest" = build não reproduzível (hoje e daqui a 6 meses podem baixar
+# versões diferentes). Em produção, fixe uma versão (ex.: pelo Maven Central).
+ADD https://dtdg.co/latest-java-tracer /app/dd-java-agent.jar
+
+# -javaagent:<jar> faz a JVM carregar o tracer ANTES do main(). Ele instrumenta
+# (reescreve em memória) JDBC, Spring etc. para medir o tempo de cada chamada.
+# A flag precisa vir ANTES de "-jar app.jar": o que vem depois do -jar é argumento
+# da aplicação, não da JVM.
+ENTRYPOINT ["java", "-javaagent:/app/dd-java-agent.jar", "-jar", "app.jar"]
